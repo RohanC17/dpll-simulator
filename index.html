@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Phase Locked Loop Simulator</title>
+    <meta name="description" content="Interactive Digital PLL circuit simulator with real-time waveform visualization">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <circle cx="14" cy="14" r="12" stroke="url(#logoGrad)" stroke-width="2.5" fill="none"/>
+                        <path d="M8 14 Q14 6 20 14 Q14 22 8 14Z" fill="url(#logoGrad)" opacity="0.6"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="0" y1="0" x2="28" y2="28">
+                                <stop offset="0%" stop-color="#6366f1"/>
+                                <stop offset="100%" stop-color="#06b6d4"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Digital PLL Simulator</h1>
+                    <p class="subtitle">Phase Locked Loop Circuit</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="status-badge" id="lockIndicator">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Unlocked</span>
+                </div>
+                <button class="btn btn-primary" id="btnStartStop">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <polygon points="4,2 14,8 4,14" id="playIcon"/>
+                    </svg>
+                    <span id="btnLabel">Start</span>
+                </button>
+                <button class="btn btn-ghost" id="btnReset" title="Reset Simulation">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M2 8a6 6 0 0111.47-2.47M14 8a6 6 0 01-11.47 2.47"/>
+                        <polyline points="2,3 2,6 5,6"/>
+                        <polyline points="14,13 14,10 11,10"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- Block Diagram -->
+            <section class="block-diagram-section">
+                <div class="section-header">
+                    <h2>Block Diagram</h2>
+                    <span class="badge">Architecture</span>
+                </div>
+                <div class="block-diagram" id="blockDiagram">
+                    <canvas id="diagramCanvas" width="900" height="180"></canvas>
+                </div>
+            </section>
+
+            <!-- Waveforms -->
+            <section class="waveforms-section">
+                <div class="section-header">
+                    <h2>Waveforms</h2>
+                    <span class="badge">Real-time</span>
+                </div>
+                <div class="waveform-grid">
+                    <div class="waveform-card">
+                        <div class="waveform-label">
+                            <span class="waveform-dot" style="--dot-color: #6366f1"></span>
+                            <span>Reference Input</span>
+                            <span class="waveform-freq" id="refFreqLabel">1.00 Hz</span>
+                        </div>
+                        <canvas id="canvasRef" class="waveform-canvas"></canvas>
+                    </div>
+                    <div class="waveform-card">
+                        <div class="waveform-label">
+                            <span class="waveform-dot" style="--dot-color: #06b6d4"></span>
+                            <span>NCO Output</span>
+                            <span class="waveform-freq" id="ncoFreqLabel">0.80 Hz</span>
+                        </div>
+                        <canvas id="canvasNCO" class="waveform-canvas"></canvas>
+                    </div>
+                    <div class="waveform-card">
+                        <div class="waveform-label">
+                            <span class="waveform-dot" style="--dot-color: #f59e0b"></span>
+                            <span>Phase Error</span>
+                            <span class="waveform-freq" id="phaseErrLabel">0.00</span>
+                        </div>
+                        <canvas id="canvasPhaseErr" class="waveform-canvas"></canvas>
+                    </div>
+                    <div class="waveform-card">
+                        <div class="waveform-label">
+                            <span class="waveform-dot" style="--dot-color: #10b981"></span>
+                            <span>Loop Filter Output</span>
+                            <span class="waveform-freq" id="filterOutLabel">0.00</span>
+                        </div>
+                        <canvas id="canvasFilter" class="waveform-canvas"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Controls & Metrics -->
+            <section class="controls-section">
+                <div class="controls-panel">
+                    <div class="section-header">
+                        <h2>Parameters</h2>
+                        <span class="badge">Controls</span>
+                    </div>
+                    <div class="controls-grid">
+                        <div class="control-group">
+                            <label for="refFreq">Reference Frequency</label>
+                            <div class="slider-row">
+                                <input type="range" id="refFreq" min="0.2" max="5.0" step="0.05" value="1.0">
+                                <span class="slider-value" id="refFreqVal">1.00 Hz</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label for="ncoFreeFreq">NCO Free-Run Frequency</label>
+                            <div class="slider-row">
+                                <input type="range" id="ncoFreeFreq" min="0.2" max="5.0" step="0.05" value="0.8">
+                                <span class="slider-value" id="ncoFreeFreqVal">0.80 Hz</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label for="loopGain">Loop Gain (Kp)</label>
+                            <div class="slider-row">
+                                <input type="range" id="loopGain" min="0.01" max="2.0" step="0.01" value="0.5">
+                                <span class="slider-value" id="loopGainVal">0.50</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label for="integGain">Integrator Gain (Ki)</label>
+                            <div class="slider-row">
+                                <input type="range" id="integGain" min="0.001" max="0.5" step="0.001" value="0.05">
+                                <span class="slider-value" id="integGainVal">0.050</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label for="filterBW">Filter Bandwidth</label>
+                            <div class="slider-row">
+                                <input type="range" id="filterBW" min="0.01" max="1.0" step="0.01" value="0.3">
+                                <span class="slider-value" id="filterBWVal">0.30</span>
+                            </div>
+                        </div>
+                        <div class="control-group">
+                            <label>Phase Detector Type</label>
+                            <div class="toggle-group">
+                                <button class="toggle-btn active" data-pd="xor" id="pdXOR">XOR</button>
+                                <button class="toggle-btn" data-pd="mixer" id="pdMixer">Mixer</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metrics-panel">
+                    <div class="section-header">
+                        <h2>Metrics</h2>
+                        <span class="badge">Live</span>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #6366f1">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M3 10h2l2-6 3 12 2-6h5"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricRefFreq">1.00</span>
+                                <span class="metric-label">Ref Freq (Hz)</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #06b6d4">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M3 10h2l2-6 3 12 2-6h5"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricNCOFreq">0.80</span>
+                                <span class="metric-label">NCO Freq (Hz)</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #f59e0b">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <circle cx="10" cy="10" r="7"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricPhaseErr">0.00</span>
+                                <span class="metric-label">Phase Error (rad)</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #10b981">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <rect x="3" y="3" width="14" height="14" rx="3"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricLockTime">—</span>
+                                <span class="metric-label">Lock Time (s)</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #ec4899">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M10 3l2.5 5 5.5.8-4 3.9.9 5.5L10 15.7 5.1 18.2l.9-5.5-4-3.9 5.5-.8z"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricFreqErr">0.20</span>
+                                <span class="metric-label">Freq Error (Hz)</span>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon" style="--accent: #8b5cf6">
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M4 16V8l6-5 6 5v8H4z"/>
+                                </svg>
+                            </div>
+                            <div class="metric-info">
+                                <span class="metric-value" id="metricSamples">0</span>
+                                <span class="metric-label">Samples</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Digital PLL Simulator — Phase Detector → Loop Filter → NCO → Feedback</p>
+        </footer>
+    </div>
+
+    <script src="dpll.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
